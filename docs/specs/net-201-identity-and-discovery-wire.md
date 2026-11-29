@@ -71,6 +71,35 @@ A **Binding** has exactly `resource`, `provider`, `incarnation`, `instance`, eac
 
 A **Permission** has exactly `principal` token, `binding` Binding, `operation` token and `grant_revision` number. It describes one exact read permission. `principal` is the client’s broker-scoped principal. The broker and provider use configured policy plus provider-owned resource mapping to enforce it. Only configured exact operations are eligible. There is no wildcard, implicit permission, delegation or access inheritance. Example operation IDs are `fixture.read` for #19 and `git.status` for the DockPipe witness. Product payloads and Git action semantics remain with the owning provider.
 
+## PipeLang member names and codec mapping
+
+Use C#-style PascalCase for PipeLang type and member names. The codec MUST use the exact case-sensitive JSON names below for both reads and writes. Keep the mapping in the typed codec for each DTO so a source rename cannot silently change a published key. The mapping is a protocol requirement. It can be implemented with an explicit PipeLang codec until the pinned toolchain proves it can generate the same strict mapping. Generic typed codec generation is tracked separately. [PipeLang #40](https://github.com/Dockpipe-Industries/pipelang/issues/40)
+
+| Wire DTO | JSON key → PipeLang member |
+| --- | --- |
+| `Hello` | `role` → `Role`, `versions` → `Versions`, `extensions` → `Extensions`, `required_extensions` → `RequiredExtensions` |
+| `Welcome` | `version` → `Version`, `extensions` → `Extensions`, `broker` → `Broker`, `principal` → `Principal`, `role` → `Role`, `session` → `Session` |
+| `Binding` | `resource` → `Resource`, `provider` → `Provider`, `incarnation` → `Incarnation`, `instance` → `Instance` |
+| `Permission` | `principal` → `Principal`, `binding` → `Binding`, `operation` → `Operation`, `grant_revision` → `GrantRevision` |
+| `Register` and `Registered` | `id` → `Id`, `bindings` → `Bindings` |
+| `Discover` | `id` → `Id`, `operation` → `Operation`, `resource` → `Resource` (optional) |
+| `Discovered` | `id` → `Id`, `matches` → `Matches` |
+| `ProtocolError` | `code` → `Code`, `id` → `Id` (optional, required on recoverable control errors only) |
+
+An absent optional member is omitted on encode and represented as absent on decode. JSON `null` remains invalid. Enum and token values retain their defined wire spelling. Endpoints MUST NOT accept the PascalCase names as aliases. Frame kind, length, flags and reserved bytes stay in the binary framing layer.
+
+The outer fixture document is a separate typed input for a PipeLang test harness. It has no effect on broker negotiation or acceptance. In particular, `FixtureVersion` versions the fixture format, while `Welcome.Version` carries the negotiated PNP wire version.
+
+| Harness DTO | JSON key → PipeLang member |
+| --- | --- |
+| `ControlFixture` | `fixture_version` → `FixtureVersion`, `profile` → `Profile`, `frame_encoding` → `FrameEncoding`, `setup` → `Setup`, `vectors` → `Vectors` |
+| `ControlFixtureSetup` | `broker` → `Broker`, `versions` → `Versions`, `extensions` → `Extensions`, `principals` → `Principals`, `binding` → `Binding`, `grant` → `Grant` |
+| `ControlFixtureGrant` | `principal` → `Principal`, `operation` → `Operation`, `grant_revision` → `GrantRevision` |
+| `ControlVector` | `name` → `Name`, `state` → `State`, `peer` → `Peer`, `input` → `Input`, `output` → `Output`, `next` → `Next`, `receiver` → `Receiver` (optional), `offer` → `Offer` (optional), `resource_online` → `ResourceOnline` (optional) |
+| `ControlFixtureFrame` | `kind` → `Kind`, `payload` → `Payload`, `header_hex` → `HeaderHex` (optional) |
+
+`Principals` is a map from fixture principal IDs to roles. Entries such as `git-host` are data keys and retain their spelling. The harness reuses the `Binding` and `Hello` shapes for `Setup.Binding` and `Offer`. Keep `Payload` as raw text at the harness boundary. Re-serializing it through a DTO before sending would change the byte fixture or erase intentional invalid input such as duplicate keys. Implementation acceptance includes a mapping test for every field, typed round-trips for all valid wire DTOs and strict rejection of invalid input.
+
 ## Discovery and permission checks
 
 The broker answers discovery only with matches for the authenticated principal, requested exact operation, current eligible registered provider session and allowed binding. When a specific resource is absent, offline, stale or hidden, reply with the same successful empty result. An ungranted operation also returns an empty result. Do not expose the full registry or return reasons for individual omissions. The result carries a snapshot of the current binding and grant revision. Advisory information from discovery MUST NOT authorize subsequent work.
