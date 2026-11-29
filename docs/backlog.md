@@ -8,7 +8,7 @@ Start with discovery and a small interoperable foundation. Keep the reference im
 | NET-102 | Review protocol boundaries and define a staged extraction with compatibility and rollback. |
 | NET-201 | Specify identity, pairing, authorization, discovery, version negotiation and structured errors. |
 | NET-202 | Specify requests, events and bounded bidirectional streams with cancellation and replay rules. |
-| NET-203 | Publish the reference runtime, self-hosted broker and C++ and PipeLang SDKs with interoperability evidence. |
+| NET-203 | Publish the reference runtime, self-hosted broker and C++ and PipeLang SDKs with interoperability evidence. Use the [SDK roadmap](sdk-roadmap.md) to evaluate expansion against measured maintenance cost. |
 | NET-301 | Prove filtered discovery, directional grants and revocation across broker and resource host. |
 | NET-302 | Qualify authenticated direct links and relay fallback under equivalent authorization rules. |
 | NET-303 | Define logical target resolution, failover and stable bindings for running work. |
