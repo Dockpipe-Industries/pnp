@@ -1,6 +1,6 @@
 # PNP SDK roadmap and maintenance assessment
 
-**Review draft.** The first preview ships PipeLang and C++ on one self-hosted route. Python is the first managed binding once an identified consumer has a concrete integration ready to exercise it. The remaining SDKs stay in the long-term candidate list until the Python binding provides measured maintenance costs. [NET-102 extraction plan](specs/net-102-extraction-and-rollback.md) · [PNP preview #19](https://github.com/Dockpipe-Industries/pnp/issues/19) · [PNP publication #5](https://github.com/Dockpipe-Industries/pnp/issues/5)
+**Review draft.** The first preview ships PipeLang and C++ on one self-hosted route. Python is the first managed binding once an identified consumer has a concrete integration ready to exercise it. Go, Rust, C#/.NET, Java, Ruby and a standalone C SDK are the preferred candidates for later review. Keep their order and release timing open until the Python binding provides measured maintenance costs. [NET-102 extraction plan](specs/net-102-extraction-and-rollback.md) · [PNP preview #19](https://github.com/Dockpipe-Industries/pnp/issues/19) · [PNP publication #5](https://github.com/Dockpipe-Industries/pnp/issues/5)
 
 ## Shared implementation and cost
 
@@ -12,11 +12,13 @@ The ratings below are relative estimates of ongoing effort. **Low** means a smal
 
 ## Candidate surfaces
 
+After Python, evaluate the preferred candidates first against consumer demand and ongoing support cost. Node.js with JavaScript and TypeScript, Kotlin/JVM, R and the shell CLI surface remain lower-priority options. PHP remains the lowest-priority candidate.
+
 | Surface | Benefit | Main cost or limitation | Estimated ongoing effort and disposition |
 | --- | --- | --- | --- |
 | PipeLang | Direct public access to the first-party SDK and natural fit for first-party providers and consumers. | Compiler/runtime compatibility, SDK packaging and pinned compiler qualification. | **Medium.** Preview requirement and source of shared behavior. |
 | C++ | Native applications such as DockPipe can integrate without adding a managed runtime. | RAII and move semantics, callback and executor lifetime, cross-compiler builds and installed CMake linkage. | **Medium.** Preview requirement. Keep it thin over the C-compatible ABI. |
-| C | Broad FFI base and a portable entry point for native services and downstream binding authors. | Stable structs, allocator ownership, handle lifecycle, shared library loading and platform calling conventions. Changes affect every binding. | **Medium baseline.** Exercise the necessary ABI in the preview. A standalone C developer package remains a longer-term candidate. |
+| C | Broad FFI base and a portable entry point for native services and downstream binding authors. | Stable structs, allocator ownership, handle lifecycle, shared library loading and platform calling conventions. Changes affect every binding. | **Medium baseline.** Exercise the necessary ABI in the preview. A standalone C developer package is a preferred later candidate. |
 | Python | Fast path to integration fixtures, automation and server-side scripts. | Wheels and shared-library loading, GIL and event-loop handoff, cancellation while the interpreter shuts down. | **Medium.** First managed binding once a real consumer is ready. Start with that consumer’s bounded API and qualify asyncio separately if needed. |
 | C#/.NET | Natural integration for .NET services, with typed results and cancellation tokens. | Native runtime assets and P/Invoke marshalling, keeping delegates alive, Task completion and disposal races. | **Medium.** Strong candidate where a .NET consumer can validate adoption. |
 | Go | Useful for network services and command-line tools. | A cgo binding changes static-build and cross-compilation expectations. Context cancellation, callbacks and pointer rules need a dedicated lane. | **High.** Validate packaging with a real consumer before promising portable binaries. |
@@ -37,7 +39,7 @@ The ratings below are relative estimates of ongoing effort. **Low** means a smal
 | Qualify Python with a real consumer | Exercise the ABI from a managed runtime and ship the operations the consumer needs. | Measure clean-install and release CI, and rehearse one native SDK patch and one supported Python runtime upgrade. Use the results to decide whether another ecosystem is worth supporting. |
 | Match the entire portable matrix | Provides first-party routes across all the listed ecosystems and a CLI surface. | Requires multiple native bridges, packaging systems, runtime lifecycles and support owners. Fourteen candidate lanes across even three native target profiles would give up to 42 combinations if every surface claimed every profile. Sharing package artifacts reduces duplication but does not remove runtime qualification. |
 
-**Decision.** Keep the other surfaces open for longer-term review after measuring Python packaging effort, CI time and upgrade servicing. Prioritize candidates by consumer demand and ongoing support burden. No further binding or full-matrix release is scheduled.
+**Decision.** Reassess the preferred candidates after measuring Python packaging effort, CI time and upgrade servicing. Keep all candidate release dates open.
 
 ## Evidence for adding a supported binding
 
