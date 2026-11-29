@@ -1,6 +1,6 @@
 # PNP SDK roadmap and maintenance assessment
 
-**Review draft.** Use the breadth of the portable SDK matrix as a reference for evaluating PNP distribution. The first preview remains PipeLang and C++ on one self-hosted route. Each additional surface requires its own adoption decision, release evidence and support owner. [NET-102 extraction plan](specs/net-102-extraction-and-rollback.md) · [PNP preview #19](https://github.com/Dockpipe-Industries/pnp/issues/19) · [PNP publication #5](https://github.com/Dockpipe-Industries/pnp/issues/5)
+**Review draft.** The first preview ships PipeLang and C++ on one self-hosted route. Python is the first managed binding once an identified consumer has a concrete integration ready to exercise it. The remaining SDKs stay in the long-term candidate list until the Python binding provides measured maintenance costs. [NET-102 extraction plan](specs/net-102-extraction-and-rollback.md) · [PNP preview #19](https://github.com/Dockpipe-Industries/pnp/issues/19) · [PNP publication #5](https://github.com/Dockpipe-Industries/pnp/issues/5)
 
 ## Shared implementation and cost
 
@@ -16,8 +16,8 @@ The ratings below are relative estimates of ongoing effort. **Low** means a smal
 | --- | --- | --- | --- |
 | PipeLang | Direct public access to the first-party SDK and natural fit for first-party providers and consumers. | Compiler/runtime compatibility, SDK packaging and pinned compiler qualification. | **Medium.** Preview requirement and source of shared behavior. |
 | C++ | Native applications such as DockPipe can integrate without adding a managed runtime. | RAII and move semantics, callback and executor lifetime, cross-compiler builds and installed CMake linkage. | **Medium.** Preview requirement. Keep it thin over the C-compatible ABI. |
-| C | Broad FFI base and a portable entry point for native services and downstream binding authors. | Stable structs, allocator ownership, handle lifecycle, shared library loading and platform calling conventions. Changes affect every binding. | **Medium baseline.** Exercise the necessary ABI in the preview. Qualify a standalone C developer package for general publication. |
-| Python | Fast path to integration fixtures, automation and server-side scripts. | Wheels and shared-library loading, GIL and event-loop handoff, cancellation while the interpreter shuts down. | **Medium.** Good first expansion probe. Start with a clearly bounded API and qualify asyncio before promising it. |
+| C | Broad FFI base and a portable entry point for native services and downstream binding authors. | Stable structs, allocator ownership, handle lifecycle, shared library loading and platform calling conventions. Changes affect every binding. | **Medium baseline.** Exercise the necessary ABI in the preview. A standalone C developer package remains a longer-term candidate. |
+| Python | Fast path to integration fixtures, automation and server-side scripts. | Wheels and shared-library loading, GIL and event-loop handoff, cancellation while the interpreter shuts down. | **Medium.** First managed binding once a real consumer is ready. Start with that consumer’s bounded API and qualify asyncio separately if needed. |
 | C#/.NET | Natural integration for .NET services, with typed results and cancellation tokens. | Native runtime assets and P/Invoke marshalling, keeping delegates alive, Task completion and disposal races. | **Medium.** Strong candidate where a .NET consumer can validate adoption. |
 | Go | Useful for network services and command-line tools. | A cgo binding changes static-build and cross-compilation expectations. Context cancellation, callbacks and pointer rules need a dedicated lane. | **High.** Validate packaging with a real consumer before promising portable binaries. |
 | Rust | Useful for native clients that need control over ownership and concurrency. | Unsafe FFI boundary, pinned buffers, explicit Send/Sync guarantees, async executor integration and shared or static linkage. | **Medium to high.** Validate a safe ownership wrapper first, then qualify an async interface if needed. |
@@ -25,19 +25,19 @@ The ratings below are relative estimates of ongoing effort. **Low** means a smal
 | Kotlin/JVM | Idiomatic coroutine access for Kotlin consumers. | Coroutine cancellation and dispatcher behavior require their own tests even when JNI is shared with Java. | **Medium after Java.** Evaluate on the shared JVM bridge. Android and Kotlin/Native require separate platform qualification. |
 | JavaScript and TypeScript on Node.js | Useful for server applications and tooling, with one package and typed declarations. | Node-API bridge, event-loop delivery, cancellation and process exit, native prebuilds and TypeScript declaration checks. | **High.** Evaluate when a server-side consumer needs it. Browser delivery requires a separate transport/runtime design. |
 | Ruby | Integrates with Ruby services and automation. | Native gem variants, VM locks and callback delivery, fork/shutdown behavior in service hosts. | **Medium to high.** Require a representative process-lifecycle fixture and maintenance owner. |
-| PHP | Opens the SDK to PHP applications and workers. | Native loading policy differs by deployment. Request shutdown and persistent-worker lifetime need separate evidence. | **High.** Establish whether a bounded request API covers the intended consumer before designing persistent connection support. |
+| PHP | Opens the SDK to PHP applications and workers. | Native loading policy differs by deployment. Request shutdown and persistent-worker lifetime need separate evidence. | **High.** Lowest priority. Revisit only when a named PHP consumer has a concrete integration and a maintainer can support native packaging and request and worker lifecycles. |
 | R | Useful where native PNP access is needed from analytical workflows. | Native package builds, GC protection and safe delivery onto the R thread. The expected concurrency model needs a concrete use case. | **Medium to high.** Evaluate demand and the bounded request surface first. |
 | Shell | Useful for operators, CI and scripts. | Process startup and exit semantics, machine-readable results, SIGINT and child cleanup. Credentials must stay out of arguments and output. | **Low to medium** as a packaged CLI surface. Treat it as a command-line client without promising an in-process SDK. |
 
-## Compare release options
+## Release sequence and longer-term options
 
 | Option | Coverage and benefit | Maintenance cost and tradeoff |
 | --- | --- | --- |
 | Publish the foundation | PipeLang and C++ meet the first product need. A stable C-compatible interface gives additional consumers a starting point. | Smallest official package and support matrix. Other consumers must wait for a qualified binding or build to the public wire specification. |
-| Expand against named consumers | Qualify one managed binding first, such as Python or .NET, to prove the ABI from a runtime with garbage collection and asynchronous completion. Add a compiled or JVM binding as demand warrants. | Each wave adds package and native-runtime release work. Maintainers can measure it and revise the next wave before committing to more ecosystems. |
+| Qualify Python with a real consumer | Exercise the ABI from a managed runtime and ship the operations the consumer needs. | Measure clean-install and release CI, and rehearse one native SDK patch and one supported Python runtime upgrade. Use the results to decide whether another ecosystem is worth supporting. |
 | Match the entire portable matrix | Provides first-party routes across all the listed ecosystems and a CLI surface. | Requires multiple native bridges, packaging systems, runtime lifecycles and support owners. Fourteen candidate lanes across even three native target profiles would give up to 42 combinations if every surface claimed every profile. Sharing package artifacts reduces duplication but does not remove runtime qualification. |
 
-**Proposed decision.** Publish the foundation, then use one named consumer to measure the cost of a managed binding. Select further candidates on demand and measured support burden. Keep complete matrix coverage as an option for review. A wrapper passing on one native profile does not establish support on any other profile.
+**Decision.** Keep the other surfaces open for longer-term review after measuring Python packaging effort, CI time and upgrade servicing. Prioritize candidates by consumer demand and ongoing support burden. No further binding or full-matrix release is scheduled.
 
 ## Evidence for adding a supported binding
 
@@ -47,4 +47,4 @@ The ratings below are relative estimates of ongoing effort. **Low** means a smal
 4. Rehearse a native SDK patch and a supported runtime upgrade. Verify existing applications against the promised ABI and wire combinations. Capture packaging effort, CI time, failed combinations and expected servicing work before advertising the binding.
 5. Publish support only for verified package combinations and feature subsets. Track preview, supported and retired status per binding and native target. A later platform claim needs its own clean-install and behavior receipt.
 
-Until these decisions are reviewed, the candidate list is planning scope. The preview and full publication keep their existing independent-peer and product qualification gates.
+The preview and full publication retain their independent-peer and product qualification gates.

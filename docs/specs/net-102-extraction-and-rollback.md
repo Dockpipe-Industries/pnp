@@ -109,7 +109,7 @@ Keep the SDK in the PipeServe consumer composition root. Qualify the installed a
 
 ## Language SDK roadmap
 
-The first preview relies on PipeLang and C++. The [SDK roadmap and maintenance assessment](../sdk-roadmap.md) evaluates a wider set of first-party adapters and the cost of supporting them. Select and qualify each additional surface independently. The core protocol and SDK behavior remain in PipeLang, and independent wire implementations retain their separate conformance path.
+The first preview supports PipeLang and C++. Python is the first managed binding once a real consumer is ready. The [SDK roadmap and maintenance assessment](../sdk-roadmap.md) keeps the remaining languages open for longer-term decisions after measuring Python’s maintenance cost. The core protocol and SDK behavior remain in PipeLang, and independent wire implementations retain their separate conformance path.
 
 ## Evidence and approval
 
