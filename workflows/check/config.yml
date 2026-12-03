@@ -7,4 +7,4 @@ steps:
     cwd: repo
     scopes:
       source: repo
-    cmd: bash workflows/check/assets/scripts/check.sh
+    cmd: cmake -P workflows/check/assets/Run.cmake

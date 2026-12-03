@@ -1,0 +1,129 @@
+module Pnp.RepositoryChecks;
+
+import PipeLang.Processes;
+
+public Record JsonObservation {
+    public string kind;
+    public string value;
+    public string embeddedKind;
+}
+
+public Class Fixture {
+    public static Result<void,string> Verify(string root, int budget, CancellationToken token) {
+        // jq is a JSON decoding tool here. The check below owns every fixture assertion.
+        string observe =
+            "length, (if length == 1 then .[0] as $doc | ([], ($doc | paths)) as $path | " +
+            "($doc|getpath($path)) as $node | [$path|tojson, ($node|type), " +
+            "($node | if type == \"array\" or type == \"object\" then length else . end), " +
+            "($node | if type == \"string\" then (try (fromjson|type) catch \"\") else \"\" end)] | @tsv else empty end)";
+        Array<string> arguments = ["--raw-output", "--slurp", observe, "docs/specs/fixtures/net-201-control.json"];
+        var decoded = Process.Run("/usr/bin/jq", arguments, root, budget, 65536, 4096, token);
+        try Checks.AssertProcess(decoded, "decode NET-201 fixture");
+
+        var entries = try Fixture.ReadObservations(decoded.stdout.DecodeUtf8());
+        try Checks.Require(Fixture.IsKind(entries, "[]", "object"), "fixture must be a JSON object");
+        try Checks.Require(Fixture.IsKind(entries, "[\"fixture_version\"]", "number") &&
+            entries.At("[\"fixture_version\"]").value == "1", "fixture version must be 1");
+        try Checks.Require(Fixture.NonEmptyString(entries, "[\"profile\"]") &&
+            Fixture.NonEmptyString(entries, "[\"frame_encoding\"]") &&
+            Fixture.IsKind(entries, "[\"setup\"]", "object"), "fixture metadata is missing or malformed");
+        try Checks.Require(Fixture.IsKind(entries, "[\"vectors\"]", "array") &&
+            Fixture.IsKind(entries, "[\"vectors\",0]", "object"), "fixture must contain at least one vector object");
+
+        var names = HashSet<string>.Empty();
+        for (int index = 0; index < 1024; index = index + 1) {
+            string vector = "[\"vectors\"," + string.FromInt(index);
+            if (!entries.ContainsKey(vector + "]"))
+                return Result<void,string>.Success();
+
+            try Checks.Require(Fixture.IsKind(entries, vector + "]", "object") &&
+                Fixture.NonEmptyString(entries, vector + ",\"name\"]") &&
+                Fixture.NonEmptyString(entries, vector + ",\"state\"]") &&
+                Fixture.NonEmptyString(entries, vector + ",\"peer\"]") &&
+                Fixture.NonEmptyString(entries, vector + ",\"next\"]"), "invalid metadata at " + vector + "]");
+            string name = entries.At(vector + ",\"name\"]").value;
+            try Checks.Require(names.Add(name), "duplicate fixture vector: " + name);
+
+            string input = vector + ",\"input\"";
+            string output = vector + ",\"output\"";
+            try Checks.Require(Fixture.IsFrame(entries, input) && Fixture.IsFrame(entries, output),
+                "invalid frame in " + name);
+            var header = entries.TryGet(input + ",\"header_hex\"]");
+            if (header.HasValue)
+                try Checks.Require(header.Value.kind == "string" && Fixture.IsFrameHeader(header.Value.value),
+                    "invalid frame header in " + name);
+            try Checks.Require(entries.At(output + ",\"payload\"]").embeddedKind == "object",
+                "expected output payload must be a JSON object in " + name);
+        }
+        return Result<void,string>.Failure("fixture vector limit exceeded");
+    }
+
+    private static Result<Dictionary<string,JsonObservation>,string> ReadObservations(string text) {
+        var entries = Dictionary<string,JsonObservation>.Empty();
+        if (string.Utf8IndexOf(text, "1\n", 0) != 0)
+            return Result<Dictionary<string,JsonObservation>,string>.Failure("fixture must contain exactly one JSON document");
+
+        int end = string.Utf8Length(text);
+        int start = 2;
+        while (start < end) {
+            int lineEnd = string.Utf8IndexOf(text, "\n", start);
+            int kind = string.Utf8IndexOf(text, "\t", start);
+            if (lineEnd < 0 || kind < 0 || kind >= lineEnd)
+                return Result<Dictionary<string,JsonObservation>,string>.Failure("malformed JSON observation");
+            int value = string.Utf8IndexOf(text, "\t", kind + 1);
+            int embedded = value < 0 ? -1 : string.Utf8IndexOf(text, "\t", value + 1);
+            if (value < 0 || embedded < 0 || embedded >= lineEnd)
+                return Result<Dictionary<string,JsonObservation>,string>.Failure("malformed JSON observation fields");
+
+            string path = string.Utf8Slice(text, start, kind - start);
+            entries.Add(path, JsonObservation(
+                string.Utf8Slice(text, kind + 1, value - kind - 1),
+                string.Utf8Slice(text, value + 1, embedded - value - 1),
+                string.Utf8Slice(text, embedded + 1, lineEnd - embedded - 1)));
+            start = lineEnd + 1;
+        }
+        return Result<Dictionary<string,JsonObservation>,string>.Success(entries);
+    }
+
+    private static pure bool IsKind(Dictionary<string,JsonObservation> entries, string path, string kind) {
+        var entry = entries.TryGet(path);
+        return entry.HasValue && entry.Value.kind == kind;
+    }
+
+    private static pure bool NonEmptyString(Dictionary<string,JsonObservation> entries, string path) {
+        var entry = entries.TryGet(path);
+        return entry.HasValue && entry.Value.kind == "string" && entry.Value.value != "";
+    }
+
+    private static pure bool IsFrame(Dictionary<string,JsonObservation> entries, string path) {
+        var kind = entries.TryGet(path + ",\"kind\"]");
+        if (!Fixture.IsKind(entries, path + "]", "object") ||
+            !kind.HasValue || kind.Value.kind != "number" || !Fixture.IsKind(entries, path + ",\"payload\"]", "string"))
+            return false;
+
+        var digits = ByteBuffer.FromUtf8(kind.Value.value);
+        if (digits.Length == 0 || digits.Length > 3)
+            return false;
+        int number = 0;
+        for (int offset = 0; offset < digits.Length; offset = offset + 1) {
+            uint32 digit = digits.At(offset);
+            if (digit < 48u || digit > 57u)
+                return false;
+            number = number * 10 + int.FromUInt32(digit - 48u);
+        }
+        return number <= 255;
+    }
+
+    private static pure bool IsFrameHeader(string header) {
+        var bytes = ByteBuffer.FromUtf8(header);
+        if (bytes.Length != 16)
+            return false;
+        for (int offset = 0; offset < bytes.Length; offset = offset + 1) {
+            uint32 digit = bytes.At(offset);
+            if (!(digit >= 48u && digit <= 57u) && !(digit >= 65u && digit <= 70u) &&
+                !(digit >= 97u && digit <= 102u))
+                return false;
+        }
+        return true;
+    }
+}

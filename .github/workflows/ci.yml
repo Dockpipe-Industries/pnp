@@ -19,7 +19,7 @@ jobs:
   check:
     name: Repository checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
     defaults:
       run:
         shell: bash
@@ -27,6 +27,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: Dockpipe-Industries/pipelang
+          ref: 12c54d3360f3ecd0c78348e452c62ede55facd5a
+          path: .ci/pipelang
+          persist-credentials: false
+      - name: Verify Linux build tools
+        timeout-minutes: 1
+        run: command -v cmake c++ ld llc-18 jq
       - name: Install pinned DockPipe CLI
         timeout-minutes: 2
         env:
@@ -44,6 +53,9 @@ jobs:
           tar -xzf "$DOCKPIPE_ARCHIVE" dockpipe
           "$install_dir/dockpipe" --version
           printf '%s\n' "$install_dir" >> "$GITHUB_PATH"
-      - name: Run PNP checks through DockPipe
-        timeout-minutes: 2
+      - name: Run PipeLang checks through DockPipe
+        timeout-minutes: 13
+        env:
+          PIPELANG_SOURCE: ${{ github.workspace }}/.ci/pipelang
+          PNP_BUILD_ROOT: ${{ runner.temp }}/pnp-ci-build
         run: dockpipe --workflow-file workflows/check/config.yml
