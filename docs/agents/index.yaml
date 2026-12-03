@@ -4,5 +4,7 @@ routes:
     read: [../backlog.md]
   contributor_workflow:
     read: [../../CONTRIBUTING.md]
+  tests_and_ci:
+    read: [../../CONTRIBUTING.md, ../../workflows/check/config.yml]
   security:
     read: [../../SECURITY.md]

@@ -1,0 +1,11 @@
+module Pnp.RepositoryChecks;
+
+import PipeLang.Json;
+
+public json(snake_case) Record ControlFixture {
+    public int FixtureVersion;
+    public string Profile;
+    public string FrameEncoding;
+    public FixtureSetup Setup;
+    public List<FixtureVector> Vectors;
+}

@@ -1,0 +1,28 @@
+module Pnp.RepositoryChecks;
+
+import PipeLang.Processes;
+
+public Class Checks {
+    public static Result<void,string> Run(Array<string> args, CancellationToken token) {
+        if (args.Count != 3)
+            return Result<void,string>.Failure("expected check name, repository root, and DockPipe binary");
+
+        string check = args.At(0);
+        string root = args.At(1);
+        int budget = 3000;
+        int started = try CheckClock.NowMilliseconds(root, token);
+
+        if (check == "workflow-schema") {
+            Array<string> validate = ["workflow", "validate", "workflows/check/config.yml"];
+            var status = Process.Run(args.At(2), validate, root, budget, 8192, 8192, token);
+            try CheckAssertions.ProcessSucceeded(status, check);
+        } else {
+            return Result<void,string>.Failure("unknown check: " + check);
+        }
+
+        int finished = try CheckClock.NowMilliseconds(root, token);
+        int elapsed = finished - started;
+        string elapsedText = string.FromInt(elapsed) + " ms, budget " + string.FromInt(budget) + " ms";
+        return CheckAssertions.Require(elapsed >= 0 && elapsed <= budget, check + " exceeded its time budget: " + elapsedText);
+    }
+}
