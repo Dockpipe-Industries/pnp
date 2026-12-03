@@ -8,11 +8,11 @@ Wire changes should describe compatibility and failure handling. Review identity
 
 ## Tests and CI
 
-Run the repository checks on Linux x86-64 with DockPipe, CMake, a C++ toolchain, LLVM `llc`, and jq on PATH. Point `PIPELANG_SOURCE` to a clean checkout of PipeLang commit `12c54d3360f3ecd0c78348e452c62ede55facd5a` and `PNP_BUILD_ROOT` to a writable build directory outside the repository. Then run `dockpipe --workflow-file workflows/check/config.yml`. CI uses the same entry point on pull requests and pushes to `dev`, `staging` and `master`.
+Run the repository checks on Linux x86-64 with DockPipe, CMake, a C++ toolchain, and LLVM `llc` on PATH. Point `PIPELANG_SOURCE` to a clean checkout of PipeLang commit `12c54d3360f3ecd0c78348e452c62ede55facd5a` and `PNP_BUILD_ROOT` to a writable build directory outside the repository. Then run `dockpipe --workflow-file workflows/check/config.yml`. CI uses the same entry point on pull requests and pushes to `dev`, `staging` and `master`.
 
-Use a fresh `PNP_BUILD_ROOT` when switching the C++ toolchain, system linker inputs, or pinned PipeLang checkout location. The build root retains the SDK build and staged link inputs across local runs. Workflow checks resolve DockPipe, LLVM, the linker and jq from the current PATH.
+Use a fresh `PNP_BUILD_ROOT` when switching the C++ toolchain, system linker inputs, or pinned PipeLang checkout location. The build root retains the SDK build and staged link inputs across local runs. Workflow checks resolve DockPipe, LLVM and the linker from the current PATH.
 
-The checks are PipeLang native code. They use the SDK's process and assertion APIs. The fixture check uses jq's JSON decoder and asserts the fixture contract in PipeLang. CTest supplies the independent process watchdog. Add each new PipeLang suite to CI in the same pull request that introduces it.
+The checks are PipeLang native code. They use the SDK's process and assertion APIs. The fixture check uses the SDK's JSON reader and generated codec. A small native host reads the bounded fixture file and binds the SDK services. PipeLang owns the fixture assertions. CTest supplies the independent process watchdog. Add each new PipeLang suite to CI in the same pull request that introduces it.
 
 Use a PipeLang unit test when it proves the same behavior and failure outcome as an integration test. Use deterministic inputs and a fake monotonic clock to check deadline logic, cancellation and cleanup. Exercise real sockets, processes, the installed ABI or an independent peer when the behavior depends on that boundary.
 

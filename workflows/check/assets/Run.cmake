@@ -34,7 +34,7 @@ execute_process(
     COMMAND_ERROR_IS_FATAL ANY)
 execute_process(
     COMMAND "${CMAKE_COMMAND}" --build "${sdk_build}" --parallel 3
-        --target pipelang-objectc pipelang_native_app_runtime pipelang-sdk-tool
+        --target pipelang-objectc pipelang_native_app_runtime pipelang-sdk-tool pipelang_json_reader
     TIMEOUT 600
     COMMAND_ERROR_IS_FATAL ANY)
 

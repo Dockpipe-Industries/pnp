@@ -36,7 +36,7 @@ jobs:
           persist-credentials: false
       - name: Verify Linux build tools
         timeout-minutes: 1
-        run: command -v cmake c++ ld llc-18 jq
+        run: command -v cmake c++ ld llc-18
       - name: Install pinned DockPipe CLI
         timeout-minutes: 2
         env:
