@@ -3,7 +3,7 @@ name: PNP CI
 on:
   pull_request:
     branches: [dev, staging, master]
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [dev, staging, master]
   workflow_dispatch:
@@ -11,13 +11,14 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: pnp-ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
 jobs:
   check:
-    name: Repository checks
+    # Metadata-only edits should neither supersede a build nor publish its check name.
+    if: github.event.action != 'edited' || github.event.changes.base.ref.from != null
+    name: ${{ (github.event.action != 'edited' || github.event.changes.base.ref.from != null) && 'Repository checks' || 'PR metadata edit' }}
+    concurrency:
+      group: pnp-ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:

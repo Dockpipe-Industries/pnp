@@ -5,8 +5,8 @@ import PipeLang.Testing;
 
 public Class Checks {
     public static Result<void,string> Run(Array<string> args, CancellationToken token) {
-        if (args.Count != 3)
-            return Result<void,string>.Failure("expected check name, repository root and DockPipe binary");
+        if (args.Count != 4)
+            return Result<void,string>.Failure("expected check name, repository root, DockPipe binary and jq binary");
 
         string check = args.At(0);
         string root = args.At(1);
@@ -18,7 +18,7 @@ public Class Checks {
             var status = Process.Run(args.At(2), validate, root, budget, 8192, 8192, token);
             try Checks.AssertProcess(status, check);
         } else if (check == "net-201-fixture-integrity") {
-            try Fixture.Verify(root, budget, token);
+            try Fixture.Verify(root, args.At(3), budget, token);
         } else {
             return Result<void,string>.Failure("unknown check: " + check);
         }

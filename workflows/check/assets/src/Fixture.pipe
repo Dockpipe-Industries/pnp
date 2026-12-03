@@ -9,7 +9,7 @@ public Record JsonObservation {
 }
 
 public Class Fixture {
-    public static Result<void,string> Verify(string root, int budget, CancellationToken token) {
+    public static Result<void,string> Verify(string root, string jq, int budget, CancellationToken token) {
         // jq is a JSON decoding tool here. The check below owns every fixture assertion.
         string observe =
             "length, (if length == 1 then .[0] as $doc | ([], ($doc | paths)) as $path | " +
@@ -17,7 +17,7 @@ public Class Fixture {
             "($node | if type == \"array\" or type == \"object\" then length else . end), " +
             "($node | if type == \"string\" then (try (fromjson|type) catch \"\") else \"\" end)] | @tsv else empty end)";
         Array<string> arguments = ["--raw-output", "--slurp", observe, "docs/specs/fixtures/net-201-control.json"];
-        var decoded = Process.Run("/usr/bin/jq", arguments, root, budget, 65536, 4096, token);
+        var decoded = Process.Run(jq, arguments, root, budget, 65536, 4096, token);
         try Checks.AssertProcess(decoded, "decode NET-201 fixture");
 
         var entries = try Fixture.ReadObservations(decoded.stdout.DecodeUtf8());
@@ -46,12 +46,8 @@ public Class Fixture {
 
             string input = vector + ",\"input\"";
             string output = vector + ",\"output\"";
-            try Checks.Require(Fixture.IsFrame(entries, input) && Fixture.IsFrame(entries, output),
-                "invalid frame in " + name);
-            var header = entries.TryGet(input + ",\"header_hex\"]");
-            if (header.HasValue)
-                try Checks.Require(header.Value.kind == "string" && Fixture.IsFrameHeader(header.Value.value),
-                    "invalid frame header in " + name);
+            try Checks.Require(Fixture.IsFrame(entries, input), "invalid input frame in " + name);
+            try Checks.Require(Fixture.IsFrame(entries, output), "invalid expected output frame in " + name);
             try Checks.Require(entries.At(output + ",\"payload\"]").embeddedKind == "object",
                 "expected output payload must be a JSON object in " + name);
         }
@@ -99,6 +95,10 @@ public Class Fixture {
         var kind = entries.TryGet(path + ",\"kind\"]");
         if (!Fixture.IsKind(entries, path + "]", "object") ||
             !kind.HasValue || kind.Value.kind != "number" || !Fixture.IsKind(entries, path + ",\"payload\"]", "string"))
+            return false;
+
+        var header = entries.TryGet(path + ",\"header_hex\"]");
+        if (header.HasValue && (header.Value.kind != "string" || !Fixture.IsFrameHeader(header.Value.value)))
             return false;
 
         var digits = ByteBuffer.FromUtf8(kind.Value.value);
