@@ -30,6 +30,8 @@ public Class Checks {
     }
 
     public static Result<void,string> AssertProcess(ProcessResult process, string operation) {
+        if (process.outcome == ProcessOutcome.Cancelled)
+            return Result<void,string>.Cancelled(operation + " was cancelled");
         if (process.outcome == ProcessOutcome.TimedOut)
             return Result<void,string>.Failure(operation + " did not complete before its process deadline");
         if (process.outcome != ProcessOutcome.Exited || process.cleanupError != 0)
