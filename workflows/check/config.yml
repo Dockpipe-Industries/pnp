@@ -1,0 +1,10 @@
+name: pnp-check
+description: Validate repository workflows and normative fixture integrity.
+docker_preflight: false
+steps:
+  - id: repository
+    kind: host
+    cwd: repo
+    scopes:
+      source: repo
+    cmd: bash workflows/check/assets/scripts/check.sh
