@@ -12,7 +12,11 @@ Run the repository checks on Linux x86-64 with DockPipe, CMake, a C++ toolchain,
 
 Use a fresh `PNP_BUILD_ROOT` when switching the C++ toolchain, system linker inputs, or pinned PipeLang checkout location. The build root retains the SDK build and staged link inputs across local runs. Workflow checks resolve DockPipe, LLVM and the linker from the current PATH.
 
-The checks are PipeLang native code. They use the SDK's process and assertion APIs. The fixture check uses the SDK's JSON reader and generated codec. A small native host reads the bounded fixture file and binds the SDK services. PipeLang owns the fixture assertions. CTest supplies the independent process watchdog. Add each new PipeLang suite to CI in the same pull request that introduces it.
+Prefer `pipelang build` for native PipeLang targets and use DockPipe to run repeatable builds and CI. The workflow schema check can build directly with the pinned PipeLang toolchain.
+
+The fixture check uses the SDK's generated JSON codec through its hosted reader and value-output interfaces. The pinned standalone launcher accepts command-line arguments and cancellation tokens and has no registration path for those services. `FixtureHost.cpp` binds the SDK adapters, reads the fixture with a byte cap, and supplies the elapsed-time budget. PipeLang owns the fixture assertions. CMake builds the pinned SDK and links the hosted fixture executable, and CTest supplies the independent process watchdog. Replace the PNP host and CMake project when a pinned standalone PipeLang toolchain can supply the JSON services and exercise the same fixture, timing, and watchdog checks.
+
+Add each new PipeLang suite to CI in the same pull request that introduces it.
 
 Use a PipeLang unit test when it proves the same behavior and failure outcome as an integration test. Use deterministic inputs and a fake monotonic clock to check deadline logic, cancellation and cleanup. Exercise real sockets, processes, the installed ABI or an independent peer when the behavior depends on that boundary.
 
