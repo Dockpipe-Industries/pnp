@@ -1,0 +1,25 @@
+module Pnp.RepositoryChecks;
+
+import PipeLang.Processes;
+import PipeLang.Testing;
+
+public Class CheckAssertions {
+    public static Result<void,string> ProcessSucceeded(ProcessResult process, string operation) {
+        if (process.outcome == ProcessOutcome.Cancelled)
+            return Result<void,string>.Cancelled(operation + " was cancelled");
+        if (process.outcome == ProcessOutcome.TimedOut)
+            return Result<void,string>.Failure(operation + " did not complete before its process deadline");
+        if (process.outcome != ProcessOutcome.Exited || process.cleanupError != 0)
+            return Result<void,string>.Failure(operation + " could not run or cleanly release its child process");
+        if (process.exitCode != 0)
+            return Result<void,string>.Failure(operation + " exited " + string.FromInt(process.exitCode));
+        return CheckAssertions.Require(!process.stdoutTruncated && !process.stderrTruncated, operation + " output exceeded its limit");
+    }
+
+    public static pure Result<void,string> Require(bool actual, string message) {
+        var assertion = Assert.True(actual, message);
+        if (assertion.IsFailure)
+            return Result<void,string>.Failure(assertion.Error.message);
+        return Result<void,string>.Success();
+    }
+}

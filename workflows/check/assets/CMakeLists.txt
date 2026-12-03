@@ -52,27 +52,36 @@ file(CONFIGURE OUTPUT "${link_tools}" CONTENT "@llvm_llc@
 @native_linker@
 " @ONLY)
 
+set(check_sources
+    src/Checks.pipe
+    src/CheckAssertions.pipe
+    src/CheckClock.pipe
+    src/fixtures/ControlFixture.pipe
+    src/fixtures/Fixture.pipe
+    src/fixtures/FixtureFrame.pipe
+    src/fixtures/FixtureSetup.pipe
+    src/fixtures/FixtureVector.pipe)
 set(checks "${CMAKE_BINARY_DIR}/pnp-repository-checks")
 add_custom_command(OUTPUT "${checks}"
     COMMAND "${object_compiler}" --project-root "${CMAKE_CURRENT_SOURCE_DIR}"
-        --project-entry Entry.pipe --source-libraries "${references_file}"
+        --project-entry Checks.pipe --source-libraries "${references_file}"
         --entry Pnp.RepositoryChecks.Checks.Run --target linux-x64 --profile release
         --executable --llc "${llvm_llc}" --linker "${native_linker}"
         --link-sdk "${link_sdk}" --link-sdk-sha256 "${link_sdk_sha256}" --output "${checks}"
     DEPENDS "${object_compiler}" "${link_sdk}/link-sdk.json" "${references_file}"
         "${link_tools}" "${llvm_llc}" "${native_linker}"
-        src/Entry.pipe src/Fixture.pipe
+        ${check_sources}
     VERBATIM)
 add_custom_target(repository-checks ALL DEPENDS "${checks}")
 
 set(fixture_object "${CMAKE_BINARY_DIR}/fixture.o")
 add_custom_command(OUTPUT "${fixture_object}"
     COMMAND "${object_compiler}" --project-root "${CMAKE_CURRENT_SOURCE_DIR}"
-        --project-entry Entry.pipe --source-libraries "${references_file}"
+        --project-entry Checks.pipe --source-libraries "${references_file}"
         --entry Pnp.RepositoryChecks.Fixture.Verify --host-symbol pnp_fixture
         --target linux-x64 --profile release --llc "${llvm_llc}" --output "${fixture_object}"
     DEPENDS "${object_compiler}" "${references_file}" "${link_tools}" "${llvm_llc}"
-        src/Entry.pipe src/Fixture.pipe
+        ${check_sources}
     VERBATIM)
 add_executable(pnp-fixture-check FixtureHost.cpp "${fixture_object}")
 target_compile_features(pnp-fixture-check PRIVATE cxx_std_20)

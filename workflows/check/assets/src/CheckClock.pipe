@@ -1,0 +1,28 @@
+module Pnp.RepositoryChecks;
+
+import PipeLang.Processes;
+
+public Class CheckClock {
+    public static Result<int,string> NowMilliseconds(string root, CancellationToken token) {
+        // Linux exposes elapsed boot time through procfs, independent of wall-clock corrections.
+        Array<string> arguments = ["/proc/uptime"];
+        var read = Process.Run("/usr/bin/cat", arguments, root, 500, 128, 1024, token);
+        try CheckAssertions.ProcessSucceeded(read, "read the monotonic clock");
+
+        int point = read.stdout.IndexOf(ByteBuffer.FromUtf8("."), 0);
+        if (point < 1 || point > 12 || read.stdout.Length <= point + 3 || read.stdout.At(point + 3) != 32u)
+            return Result<int,string>.Failure("invalid monotonic clock reading");
+
+        int centiseconds = 0;
+        for (int offset = 0; offset < point + 3; offset = offset + 1) {
+            if (offset == point)
+                continue;
+
+            uint32 digit = read.stdout.At(offset);
+            if (digit < 48u || digit > 57u)
+                return Result<int,string>.Failure("invalid digit in monotonic clock reading");
+            centiseconds = centiseconds * 10 + int.FromUInt32(digit - 48u);
+        }
+        return Result<int,string>.Success(centiseconds * 10);
+    }
+}

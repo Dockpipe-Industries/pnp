@@ -2,31 +2,6 @@ module Pnp.RepositoryChecks;
 
 import PipeLang.Json;
 
-public Record FixtureSetup {}
-
-public Record FixtureFrame {
-    public int Kind;
-    public string Payload;
-    public string? HeaderHex;
-}
-
-public json(snake_case) Record FixtureVector {
-    public string Name;
-    public string CurrentState json("state");
-    public string Peer;
-    public FixtureFrame Input;
-    public FixtureFrame Output;
-    public string NextState json("next");
-}
-
-public json(snake_case) Record ControlFixture {
-    public int FixtureVersion;
-    public string Profile;
-    public string FrameEncoding;
-    public FixtureSetup Setup;
-    public List<FixtureVector> Vectors;
-}
-
 public Class Fixture {
     private JsonReader reader;
     private JsonValueOutput output;
@@ -40,10 +15,10 @@ public Class Fixture {
         var limits = new JsonReadLimits { inputBytes = 65536 };
         var codec = new ControlFixtureJsonCodec(reader, output);
         var fixture = try codec.Decode(input, limits, false, token);
-        try Checks.Require(fixture.FixtureVersion == 1, "fixture version must be 1");
-        try Checks.Require(fixture.Profile != "" && fixture.FrameEncoding != "", "fixture metadata is missing");
-        try Checks.Require(fixture.Vectors.Count > 0, "fixture must contain at least one vector object");
-        try Checks.Require(fixture.Vectors.Count < 1024, "fixture vector limit exceeded");
+        try CheckAssertions.Require(fixture.FixtureVersion == 1, "fixture version must be 1");
+        try CheckAssertions.Require(fixture.Profile != "" && fixture.FrameEncoding != "", "fixture metadata is missing");
+        try CheckAssertions.Require(fixture.Vectors.Count > 0, "fixture must contain at least one vector object");
+        try CheckAssertions.Require(fixture.Vectors.Count < 1024, "fixture vector limit exceeded");
 
         var names = HashSet<string>.Empty();
         for (int index = 0; index < fixture.Vectors.Count; index = index + 1) {
@@ -51,11 +26,11 @@ public Class Fixture {
                 return Result<void,string>.Cancelled("fixture verification cancelled");
 
             var vector = fixture.Vectors.At(index);
-            try Checks.Require(vector.Name != "" && vector.CurrentState != "" && vector.Peer != "" && vector.NextState != "",
+            try CheckAssertions.Require(vector.Name != "" && vector.CurrentState != "" && vector.Peer != "" && vector.NextState != "",
                 "invalid metadata in fixture vector " + string.FromInt(index));
-            try Checks.Require(names.Add(vector.Name), "duplicate fixture vector: " + vector.Name);
-            try Checks.Require(Fixture.IsFrame(vector.Input), "invalid input frame in " + vector.Name);
-            try Checks.Require(Fixture.IsFrame(vector.Output), "invalid expected output frame in " + vector.Name);
+            try CheckAssertions.Require(names.Add(vector.Name), "duplicate fixture vector: " + vector.Name);
+            try CheckAssertions.Require(Fixture.IsFrame(vector.Input), "invalid input frame in " + vector.Name);
+            try CheckAssertions.Require(Fixture.IsFrame(vector.Output), "invalid expected output frame in " + vector.Name);
 
             var payload = VerifyOutputPayload(vector.Output.Payload, limits, token);
             if (payload.IsFailure)
@@ -71,7 +46,7 @@ public Class Fixture {
             try reader.AppendDocument(document, ByteBuffer.FromUtf8(payload));
             var root = try reader.CompleteDocument(document, token);
             var kind = try reader.Kind(root);
-            return Checks.Require(kind == JsonKind.Object, "payload must be a JSON object");
+            return CheckAssertions.Require(kind == JsonKind.Object, "payload must be a JSON object");
         } finally {
             var closed = reader.CloseDocument(document);
             if (!closed.IsSuccess)
