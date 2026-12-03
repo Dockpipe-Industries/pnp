@@ -13,6 +13,44 @@
 | PipeServe candidate | `2cd0de087bd585ad0cdd62b09f3cb4f0c0ecdd06`, package metadata `0.1.0`, native TLS contract 2. Its CI built PipeLang at `ac8b60dc1681ba874477ffd5a63e6d4bf58fabb8`, hashed the resulting SDK manifest/compiler/runner and qualified both TLS providers. The separate local input lock pins the SDK manifest hash to `72b0facd5b77ec08008ffd538697ce3626af9ae059467ce2df2502161f29fc95`. [CI workflow](https://github.com/Dockpipe-Industries/pipeserve/blob/2cd0de087bd585ad0cdd62b09f3cb4f0c0ecdd06/.github/workflows/ci.yml) · [CI result](https://github.com/Dockpipe-Industries/pipeserve/actions/runs/46048570872/job/140673891557) · [Local SDK lock](https://github.com/Dockpipe-Industries/pipeserve/blob/2cd0de087bd585ad0cdd62b09f3cb4f0c0ecdd06/sdk.sha256) |
 | Manifest comparison | DockPipe Cloud `js/dev` reference `be66b7356092b7fa1b7c9d4586956c6453521349`. Checked the site-build importer and its offline fixtures as a candidate comparison. [Importer](https://github.com/Dockpipe-Industries/dockpipe-cloud/blob/be66b7356092b7fa1b7c9d4586956c6453521349/workflows/console.build/assets/scripts/stage-packages.py) |
 
+## DockPipe broker and network refresh for 2026-12-03
+
+This follow-up uses the approved NET-101 inventory as the historical comparison. It checks the current DockPipe behavior that PNP needs to preserve at its first consumer boundary.
+
+| Evidence | Pinned input |
+| --- | --- |
+| Installed Linux x86-64 CLI | `0.6.42`, Go `1.26.11`, clean build at `321e2773e056194c574bb90dc16190a203c8c63e`, SHA-256 `786b89742ede1fa1f5f2cd0a14e1661b9e85fe22285e3633f2df9bda0b9a5f04`. [Staging release](https://github.com/Dockpipe-Industries/dockpipe/releases/tag/v0.6.42-staging.46821923182.1.321e2773e056) |
+| Source baseline for new changes | DockPipe `dev` at `49df17542ff936fc0e4cf32b2acc2354a8c7272d`. [Source and staging comparison](https://github.com/Dockpipe-Industries/dockpipe/compare/321e2773e056194c574bb90dc16190a203c8c63e...49df17542ff936fc0e4cf32b2acc2354a8c7272d) |
+
+| Boundary | Current DockPipe behavior and relevance to PNP |
+| --- | --- |
+| Broker, enrollment and policy | Pairing, scoped sign-in, worker identity, grants and durable broker state remain product-owned. The broker backup fixture checks preservation of durable state and issuer identity. The authorization fixtures check exact-session revocation, closure of active scoped connections after failed policy persistence, and fencing cancelled work across broker restart. PNP needs its own state, identity and recovery evidence under [PNP #21](https://github.com/Dockpipe-Industries/pnp/issues/21). [Broker source](https://github.com/Dockpipe-Industries/dockpipe/blob/49df17542ff936fc0e4cf32b2acc2354a8c7272d/src/lib/infrastructure/remote/broker.go) · [Backup fixture](https://github.com/Dockpipe-Industries/dockpipe/blob/49df17542ff936fc0e4cf32b2acc2354a8c7272d/src/lib/infrastructure/remote/broker_backup_test.go) |
+| Native Git and worker dispatch | Preserve the exact selected host and repository root across discovery, admission and execution. The Git fixture covers subdirectory, repository, hosted catalog and linked worktree cases. The delivery fixtures check the captured target at admission and recheck generation and resource root on the worker. Use these outcomes in the offline baseline and eventual read-only route. [Git fixture](https://github.com/Dockpipe-Industries/dockpipe/blob/49df17542ff936fc0e4cf32b2acc2354a8c7272d/src/lib/infrastructure/remote/features_git_root_test.go) · [DockPipe #256](https://github.com/Dockpipe-Industries/dockpipe/issues/256) |
+| TCP relay and worker lifecycle | The existing relay uses separate worker permission, selected node/fingerprint/generation, one-use attachment tickets and bounded streams. Only the worker resolves and opens the TCP destination. Lock, grant loss and stale worker presence terminate affected streams. Keep this route with DockPipe and use its failure cases when specifying PNP deadlines, admission and observed outcomes. A representative installed run should exercise the broker limit of 256 streams, the per-node limit of 32 streams and the distinction between a new connection and an uncertain prior attempt. [Relay contract](https://github.com/Dockpipe-Industries/dockpipe/blob/49df17542ff936fc0e4cf32b2acc2354a8c7272d/docs/runtime/network-relay.md) · [Relay fixtures](https://github.com/Dockpipe-Industries/dockpipe/blob/49df17542ff936fc0e4cf32b2acc2354a8c7272d/src/lib/infrastructure/remote/network_test.go) |
+
+In the inspected source paths, the staging-to-dev changes mainly introduce test timing seams. The inspected pairing code retains the three-second approval polling wait and its cancellation behavior. The network worker passes the same production trust refresh interval to its internal runner. The relay broker and its documented limits match the staging source. Treat these comparisons as source evidence.
+
+### Linux source verification
+
+All five packages passed on the pinned `dev` source using Go `1.26.11`, an offline dependency cache, disposable test state and loopback listeners. Fifteen focused fixtures also passed in the pinned staging source and in `dev`. They covered broker backup and recovery, authenticated replay rejection, resource and node limits, cancellation and restart fencing, exact-root Git and worker dispatch, scoped revocation and relay teardown.
+
+From a clean checkout of the pinned `dev` commit, with Go `1.26.11` on PATH and a populated module cache, run:
+
+```sh
+GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off go test -count=1 -timeout=100s \
+  ./src/lib/domain/remote \
+  ./src/lib/infrastructure/remote \
+  ./src/lib/application/internal/remotecmd \
+  ./src/lib/infrastructure/workspacegit \
+  ./src/lib/application/internal/workspacegitcmd
+```
+
+### Remaining qualification
+
+- Run an isolated installed CLI and Desktop against a staged broker and worker. Include each native and Mobile route claimed for the pilot, and record exact versions and explicit coverage gaps. Compare the local and legacy remote Git result before exercising PNP. [DockPipe #256](https://github.com/Dockpipe-Industries/dockpipe/issues/256)
+- Repeat representative concurrent discovery, read and relay activity with disposable identities. Record latency, error outcomes and queue high-water marks through saturation, restart, revocation and reconnect. The Linux source tests establish bounded behavior in their fixtures. Current deployed workload and performance remain unmeasured.
+- Use the installed baseline for the mixed-version and rollback rehearsal. Keep reconciliation for unknown work and preservation of existing broker state and receipts part of that rehearsal. [DockPipe #257](https://github.com/Dockpipe-Industries/dockpipe/issues/257)
+
 ## DockPipe source and ownership
 
 DockPipe owns every legacy surface below. The baseline broker uses HTTP JSON POSTs on `/v1/*`, usually over HTTPS externally, with `dockpipe.remote/v1` for the base contract. Loopback uses local OS authority where applicable. Signed machine requests bind the request body and route to a fresh nonce and verify the broker’s signed response. The feature, desktop, terminal and browser contracts version their own messages. Treat these versions and discovery fallbacks as separate compatibility inputs. [Base contract](https://github.com/Dockpipe-Industries/dockpipe/blob/eef1e3f58bb10f2b75ec4b57f14c7c6660ac9e07/src/lib/domain/remote/contract.go) · [Client](https://github.com/Dockpipe-Industries/dockpipe/blob/eef1e3f58bb10f2b75ec4b57f14c7c6660ac9e07/src/lib/infrastructure/remote/client.go) · [Broker routing](https://github.com/Dockpipe-Industries/dockpipe/blob/eef1e3f58bb10f2b75ec4b57f14c7c6660ac9e07/src/lib/infrastructure/remote/broker.go)
