@@ -8,3 +8,9 @@ PNP owns the public network protocol, reference runtime and broker, SDKs, and co
 - Specify compatibility, error outcomes, authorization, cancellation, and resource bounds when changing a wire contract. Verify interoperability and negative cases before claiming support.
 - Keep secrets, account identifiers, deployment values, and generated outputs out of commits. Follow the [security policy](SECURITY.md) for sensitive findings.
 - Report what was tested and any native-platform or interoperability checks still open. Publication and promotion follow [contributor guidance](CONTRIBUTING.md).
+
+## Dependent pull or merge requests
+
+Use the curated `dorkpipe-pr-stacks` skill to verify the chain, number its layers,
+and show the final landing branch. If the skill is unavailable locally, read the
+[pinned DorkPipe skill source](https://github.com/Dockpipe-Industries/dorkpipe/tree/93bfd6ee9173e47652f815d5729bf4ad69e0bb0b/packages/dorkpipe/resolvers/dorkpipe/assets/skills/dorkpipe-pr-stacks).
