@@ -2,7 +2,7 @@
 
 PNP owns the public network protocol, reference runtime and broker, SDKs, and conformance tests. Dockpipe and other consumers own their application behavior, storage, and deployment policy.
 
-- Start from `dev` and work on a feature branch. Open independent PRs and the bottom PR of a stack into `dev`. Each upper PR in a linear stack targets the source branch of the PR immediately below it. Maintainers promote `dev` to `staging`, then `staging` to `master` by PR.
+- For an independent pull request or the bottom pull request of a stack, branch from `dev` and open the pull request into `dev`. For each upper pull request in a linear stack, branch from and target the source branch of the pull request immediately below it. Maintainers promote `dev` to `staging`, then `staging` to `master` by PR.
 - Use [the task router](docs/agents/index.yaml) and link the owning GitHub issue. Preserve unrelated changes.
 - Author the entire first-party PNP implementation in PipeLang, including protocol, identity, authorization, routing, broker, SDK behavior, and first-party conformance code. Use explicit interop for OS APIs and established transport or cryptography libraries. Foreign-language bindings only adapt the public ABI. Keep the wire spec and normative fixtures language-independent and qualify them with an independent peer. Pin published SDK or toolchain versions. Track missing language capabilities in PipeLang with a reproducible acceptance case.
 - Specify compatibility, error outcomes, authorization, cancellation, and resource bounds when changing a wire contract. Verify interoperability and negative cases before claiming support.
