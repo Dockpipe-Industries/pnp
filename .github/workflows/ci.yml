@@ -4,8 +4,7 @@ on:
   merge_group:
     types: [checks_requested]
   pull_request:
-    branches: [dev, staging, master]
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened, edited, stacked]
   push:
     branches: [dev, staging, master]
   workflow_dispatch:
