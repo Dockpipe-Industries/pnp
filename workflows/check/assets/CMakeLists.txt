@@ -38,7 +38,13 @@ file(CONFIGURE OUTPUT "${references_file}" CONTENT "@references@\n" @ONLY)
 
 # Reuse PipeLang's SDK staging and manifest validation for the standalone workflow check.
 set(link_sdk "${CMAKE_BINARY_DIR}/link-sdk")
+if(IS_SYMLINK "${link_sdk}")
+    message(FATAL_ERROR "Expected a build-owned link SDK directory, not a symlink")
+endif()
 if(NOT EXISTS "${link_sdk}/link-sdk.json")
+    # The pinned staging tool requires a fresh directory after an interrupted run.
+    file(REMOVE_RECURSE "${link_sdk}")
+
     execute_process(
         COMMAND bash "${stage_script}" "${object_compiler}" "${runtime}" "${link_sdk}"
             "${PIPELANG_BUILD}/native-app-runtime-compiler" "${sdk_tool}"
