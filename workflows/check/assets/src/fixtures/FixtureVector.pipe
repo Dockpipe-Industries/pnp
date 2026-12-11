@@ -1,0 +1,12 @@
+module Pnp.RepositoryChecks;
+
+import PipeLang.Json;
+
+public json(snake_case) Record FixtureVector {
+    public string Name;
+    public string CurrentState json("state");
+    public string Peer;
+    public FixtureFrame Input;
+    public FixtureFrame Output;
+    public string NextState json("next");
+}

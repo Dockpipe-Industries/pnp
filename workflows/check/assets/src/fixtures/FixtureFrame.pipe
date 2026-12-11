@@ -1,0 +1,7 @@
+module Pnp.RepositoryChecks;
+
+public Record FixtureFrame {
+    public int Kind;
+    public string Payload;
+    public string? HeaderHex;
+}

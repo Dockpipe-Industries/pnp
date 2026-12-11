@@ -1,0 +1,74 @@
+module Pnp.RepositoryChecks;
+
+import PipeLang.Json;
+
+public Class Fixture {
+    private JsonReader reader;
+    private JsonValueOutput output;
+
+    public Fixture(JsonReader reader, JsonValueOutput output) {
+        this.reader = reader;
+        this.output = output;
+    }
+
+    public Result<void,string> Verify(ByteBuffer input, CancellationToken token) {
+        var limits = new JsonReadLimits { inputBytes = 65536 };
+        var codec = new ControlFixtureJsonCodec(reader, output);
+        var fixture = try codec.Decode(input, limits, false, token);
+        try CheckAssertions.Require(fixture.FixtureVersion == 1, "fixture version must be 1");
+        try CheckAssertions.Require(fixture.Profile != "" && fixture.FrameEncoding != "", "fixture metadata is missing");
+        try CheckAssertions.Require(fixture.Vectors.Count > 0, "fixture must contain at least one vector object");
+        try CheckAssertions.Require(fixture.Vectors.Count < 1024, "fixture vector limit exceeded");
+
+        var names = HashSet<string>.Empty();
+        for (int index = 0; index < fixture.Vectors.Count; index = index + 1) {
+            if (token.IsCancellationRequested)
+                return Result<void,string>.Cancelled("fixture verification cancelled");
+
+            var vector = fixture.Vectors.At(index);
+            try CheckAssertions.Require(vector.Name != "" && vector.CurrentState != "" && vector.Peer != "" && vector.NextState != "",
+                "invalid metadata in fixture vector " + string.FromInt(index));
+            try CheckAssertions.Require(names.Add(vector.Name), "duplicate fixture vector: " + vector.Name);
+            try CheckAssertions.Require(Fixture.IsFrame(vector.Input), "invalid input frame in " + vector.Name);
+            try CheckAssertions.Require(Fixture.IsFrame(vector.Output), "invalid expected output frame in " + vector.Name);
+
+            var payload = VerifyOutputPayload(vector.Output.Payload, limits, token);
+            if (payload.IsFailure)
+                return Result<void,string>.Failure("invalid expected output payload in " + vector.Name + ": " + payload.Error);
+            try payload;
+        }
+        return Result<void,string>.Success();
+    }
+
+    private Result<void,string> VerifyOutputPayload(string payload, JsonReadLimits limits, CancellationToken token) {
+        int document = try reader.BeginDocument(limits);
+        try {
+            try reader.AppendDocument(document, ByteBuffer.FromUtf8(payload));
+            var root = try reader.CompleteDocument(document, token);
+            var kind = try reader.Kind(root);
+            return CheckAssertions.Require(kind == JsonKind.Object, "payload must be a JSON object");
+        } finally {
+            var closed = reader.CloseDocument(document);
+            if (!closed.IsSuccess)
+                throw Error(closed.Error);
+        }
+    }
+
+    private static pure bool IsFrame(FixtureFrame frame) {
+        return frame.Kind >= 0 && frame.Kind <= 255 &&
+            (!frame.HeaderHex.HasValue || Fixture.IsFrameHeader(frame.HeaderHex.Value));
+    }
+
+    private static pure bool IsFrameHeader(string header) {
+        var bytes = ByteBuffer.FromUtf8(header);
+        if (bytes.Length != 16)
+            return false;
+        for (int offset = 0; offset < bytes.Length; offset = offset + 1) {
+            uint32 digit = bytes.At(offset);
+            if (!(digit >= 48u && digit <= 57u) && !(digit >= 65u && digit <= 70u) &&
+                !(digit >= 97u && digit <= 102u))
+                return false;
+        }
+        return true;
+    }
+}

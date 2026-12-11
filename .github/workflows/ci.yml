@@ -1,0 +1,63 @@
+name: PNP CI
+
+on:
+  merge_group:
+    types: [checks_requested]
+  pull_request:
+    types: [opened, synchronize, reopened, edited, stacked]
+  push:
+    branches: [dev, staging, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # Metadata-only edits should neither supersede a build nor publish its check name.
+    if: github.event.action != 'edited' || github.event.changes.base.ref.from != null
+    name: ${{ (github.event.action != 'edited' || github.event.changes.base.ref.from != null) && 'Repository checks' || 'PR metadata edit' }}
+    concurrency:
+      group: pnp-ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: Dockpipe-Industries/pipelang
+          ref: 12c54d3360f3ecd0c78348e452c62ede55facd5a
+          path: .ci/pipelang
+          persist-credentials: false
+      - name: Verify Linux build tools
+        timeout-minutes: 1
+        run: command -v cmake c++ ld llc-18
+      - name: Install pinned DockPipe CLI
+        timeout-minutes: 2
+        env:
+          DOCKPIPE_RELEASE: v0.6.42-staging.46821923182.1.321e2773e056
+          DOCKPIPE_ARCHIVE: dockpipe_0.6.42_linux_amd64.tar.gz
+          DOCKPIPE_SHA256: 6fbc39dc44c0cb220a0122400883c56910f17e1784293310341080f4b1d4ce94
+        run: |
+          install_dir="$RUNNER_TEMP/pnp-dockpipe"
+          mkdir -p "$install_dir"
+          cd "$install_dir"
+          curl --fail --silent --show-error --location --retry 2 --max-time 45 \
+            --output "$DOCKPIPE_ARCHIVE" \
+            "https://github.com/Dockpipe-Industries/dockpipe/releases/download/$DOCKPIPE_RELEASE/$DOCKPIPE_ARCHIVE"
+          printf '%s  %s\n' "$DOCKPIPE_SHA256" "$DOCKPIPE_ARCHIVE" | sha256sum --check --strict
+          tar -xzf "$DOCKPIPE_ARCHIVE" dockpipe
+          "$install_dir/dockpipe" --version
+          printf '%s\n' "$install_dir" >> "$GITHUB_PATH"
+      - name: Run PipeLang checks through DockPipe
+        timeout-minutes: 13
+        env:
+          PIPELANG_SOURCE: ${{ github.workspace }}/.ci/pipelang
+          PNP_BUILD_ROOT: ${{ runner.temp }}/pnp-ci-build
+        run: dockpipe --workflow-file workflows/check/config.yml

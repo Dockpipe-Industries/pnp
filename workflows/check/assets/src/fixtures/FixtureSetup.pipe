@@ -1,0 +1,3 @@
+module Pnp.RepositoryChecks;
+
+public Record FixtureSetup {}
