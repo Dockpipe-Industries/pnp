@@ -1,5 +1,13 @@
 # PNP SDK roadmap and maintenance assessment
 
+**Current proposal.** Ship the [PipeLang SDK](package-distribution.md) and one [self-hosted broker](self-hosting.md). Use PipeLang for first-party implementation, tooling and conformance, with DockPipe workflows for builds and packaging. Exclude Python, CMake and foreign-language bindings from this delivery plan. Keep independent peer testing through the public wire contract.
+
+Review the earlier C++ preview requirement in [NET-102](specs/net-102-extraction-and-rollback.md) and [PNP #19](https://github.com/Dockpipe-Industries/pnp/issues/19) before changing their acceptance criteria.
+
+## Historical assessment
+
+The remainder records the previous proposal for comparison. Its language priorities and release gates are inactive in this draft.
+
 **Review draft.** The first preview ships PipeLang and C++ on one self-hosted route. Python is the first managed binding once an identified consumer has a concrete integration ready to exercise it. Go, Rust, C#/.NET, Java, Ruby, a standalone C SDK, and Node.js with JavaScript and TypeScript are the preferred candidates for later review. Keep their order and release timing open until the Python binding provides measured maintenance costs. [NET-102 extraction plan](specs/net-102-extraction-and-rollback.md) · [PNP preview #19](https://github.com/Dockpipe-Industries/pnp/issues/19) · [PNP publication #5](https://github.com/Dockpipe-Industries/pnp/issues/5)
 
 ## Shared implementation and cost

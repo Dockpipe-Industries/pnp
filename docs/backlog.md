@@ -1,5 +1,7 @@
 # PNP backlog
 
+See the [self-hosting and tenancy proposal](self-hosting.md) and [PipeLang package distribution plan](package-distribution.md). Review the network boundary before extending NET-201 and prove a locked local SDK install before public publication.
+
 Stabilize the DockPipe broker and network baseline first, then deliver a small single-broker PNP preview. All first-party PNP implementation and conformance code is authored in PipeLang. The wire specification and normative fixtures are language-independent so a separate peer can verify interoperability. See [PNP #13](https://github.com/Dockpipe-Industries/pnp/issues/13) for the implementation boundary.
 
 ## First pull requests to dev
@@ -19,7 +21,7 @@ For the current DockPipe path, record per-operation latency and error counts und
 
 | Story | Outcome |
 | --- | --- |
-| [NET-203](https://github.com/Dockpipe-Industries/pnp/issues/5) | Publish the reference runtime, self-hosted broker and SDKs with installed interoperability and current/previous version evidence. The [SDK roadmap](sdk-roadmap.md) covers foreign-language ABI bindings and managed SDK priorities. |
+| [NET-203](https://github.com/Dockpipe-Industries/pnp/issues/5) | Publish the reference runtime, self-hosted broker and SDKs with installed interoperability and current/previous version evidence. The [SDK roadmap](sdk-roadmap.md) covers the PipeLang-only preview and preserves earlier binding estimates for reference. |
 | [NET-301](https://github.com/Dockpipe-Industries/pnp/issues/6) | Prove filtered discovery, directional grants and revocation across broker and resource host. |
 | [NET-302](https://github.com/Dockpipe-Industries/pnp/issues/7) | Qualify authenticated direct links and relay fallback under equivalent authorization rules. |
 | [NET-303](https://github.com/Dockpipe-Industries/pnp/issues/8) | Define logical target resolution, failover and stable bindings for running work. |
@@ -28,4 +30,4 @@ For the current DockPipe path, record per-operation latency and error counts und
 | [Cryptographic agility](https://github.com/Dockpipe-Industries/pnp/issues/28) | Review the provider boundary and baseline policy with the preview design. Qualify optional profiles after the baseline. |
 | [Build disk usage](https://github.com/Dockpipe-Industries/pnp/issues/23) | Measure and cap peak and retained build disk usage for the runtime, SDKs, and conformance profiles. Add DockPipe CI reporting and a dry-run cleanup workflow. Coordinate shared tooling with [PipeLang #73](https://github.com/Dockpipe-Industries/pipelang/issues/73). |
 
-DockPipe's reference application and PipeLang port, ForgePipe adoption, and Cloud hosting integration belong in their respective repositories. The package store can distribute PNP applications while network access is subject to separate PNP authorization.
+DockPipe's reference application and PipeLang port, ForgePipe adoption, and Cloud hosting integration belong in their respective repositories. The PipeLang registry distributes the SDK independently of DockPipe packages. Network access requires separate PNP authorization.
