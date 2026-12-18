@@ -1,0 +1,36 @@
+module Pnp.RepositoryChecks;
+
+import PipeLang.Processes;
+import PipeLang.Testing;
+
+/// <summary>Converts process outcomes and test assertions into repository check results.</summary>
+public Class CheckAssertions {
+    /// <summary>Checks that a child process exited cleanly with code zero and complete
+    /// output.</summary>
+    /// <param name="process">The completed process result, including cleanup and output status.</param>
+    /// <param name="operation">The operation name used in diagnostics.</param>
+    /// <returns>Success for a clean run, cancellation for a cancelled child, or failure with the
+    /// reason.</returns>
+    public static Result<void,string> ProcessSucceeded(ProcessResult process, string operation) {
+        if (process.outcome == ProcessOutcome.Cancelled)
+            return Result<void,string>.Cancelled(operation + " was cancelled");
+        if (process.outcome == ProcessOutcome.TimedOut)
+            return Result<void,string>.Failure(operation + " did not complete before its process deadline");
+        if (process.outcome != ProcessOutcome.Exited || process.cleanupError != 0)
+            return Result<void,string>.Failure(operation + " could not run or cleanly release its child process");
+        if (process.exitCode != 0)
+            return Result<void,string>.Failure(operation + " exited " + string.FromInt(process.exitCode));
+        return CheckAssertions.Require(!process.stdoutTruncated && !process.stderrTruncated, operation + " output exceeded its limit");
+    }
+
+    /// <summary>Checks a repository invariant.</summary>
+    /// <param name="actual">The condition that must hold.</param>
+    /// <param name="message">The diagnostic to report when the condition is false.</param>
+    /// <returns>Success if the condition holds, otherwise failure with the assertion message.</returns>
+    public static pure Result<void,string> Require(bool actual, string message) {
+        var assertion = Assert.True(actual, message);
+        if (assertion.IsFailure)
+            return Result<void,string>.Failure(assertion.Error.message);
+        return Result<void,string>.Success();
+    }
+}
