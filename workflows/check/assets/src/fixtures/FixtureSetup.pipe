@@ -1,4 +1,5 @@
 module Pnp.RepositoryChecks;
 
-/// Represents the setup object. The integrity check leaves broker setup details to the peer.
+/// <summary>Represents the setup object. The integrity check leaves broker setup details to the
+/// peer.</summary>
 public Record FixtureSetup {}

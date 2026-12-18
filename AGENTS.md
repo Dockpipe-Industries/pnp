@@ -24,9 +24,14 @@ and show the final landing branch. If the skill is unavailable locally, read the
 - When a method or function declaration wraps, keep the first parameter on the
   declaration line. Put each remaining parameter on its own line, indented one
   level from the declaration. Follow language syntax and any required formatter.
-- Place language-native documentation comments directly above public types,
-  constructors, methods, functions, and executable entry points. Use `///` in
-  PipeLang and C++. Apply this rule to tests, adapters, and build tools too.
+- Document public types, constructors, methods, functions, and executable
+  entry points in source, tests, adapters, and build tools. Use the language's
+  documentation syntax, such as Doxygen comments in C++.
+- In PipeLang, place a contiguous block of `///` XML documentation immediately
+  above the declaration. Use `<summary>` for the contract, `<param name="…">`
+  for each parameter using its exact declared name, and `<returns>` for methods
+  that return a value. Omit `<returns>` on constructors and void methods.
+  Use `<remarks>` for additional constraints. Plain `///` prose is insufficient.
 - Explain the caller's contract, including meaningful inputs, results, resource
   limits, cancellation, and failure behavior. Document fields whose units,
   encoding, or constraints are unclear from their names. Document private

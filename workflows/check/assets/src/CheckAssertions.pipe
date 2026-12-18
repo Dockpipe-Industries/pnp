@@ -3,10 +3,14 @@ module Pnp.RepositoryChecks;
 import PipeLang.Processes;
 import PipeLang.Testing;
 
-/// Converts process outcomes and test assertions into repository check results.
+/// <summary>Converts process outcomes and test assertions into repository check results.</summary>
 public Class CheckAssertions {
-    /// Reports cancellation separately and identifies failures by operation name.
-    /// Success requires a clean exit with code zero and no truncated output.
+    /// <summary>Checks that a child process exited cleanly with code zero and complete
+    /// output.</summary>
+    /// <param name="process">The completed process result, including cleanup and output status.</param>
+    /// <param name="operation">The operation name used in diagnostics.</param>
+    /// <returns>Success for a clean run, cancellation for a cancelled child, or failure with the
+    /// reason.</returns>
     public static Result<void,string> ProcessSucceeded(ProcessResult process, string operation) {
         if (process.outcome == ProcessOutcome.Cancelled)
             return Result<void,string>.Cancelled(operation + " was cancelled");
@@ -19,7 +23,10 @@ public Class CheckAssertions {
         return CheckAssertions.Require(!process.stdoutTruncated && !process.stderrTruncated, operation + " output exceeded its limit");
     }
 
-    /// Succeeds when actual is true and returns the assertion message on failure.
+    /// <summary>Checks a repository invariant.</summary>
+    /// <param name="actual">The condition that must hold.</param>
+    /// <param name="message">The diagnostic to report when the condition is false.</param>
+    /// <returns>Success if the condition holds, otherwise failure with the assertion message.</returns>
     public static pure Result<void,string> Require(bool actual, string message) {
         var assertion = Assert.True(actual, message);
         if (assertion.IsFailure)

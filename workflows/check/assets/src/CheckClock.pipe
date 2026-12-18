@@ -2,10 +2,14 @@ module Pnp.RepositoryChecks;
 
 import PipeLang.Processes;
 
-/// Measures elapsed time for repository checks on Linux.
+/// <summary>Measures elapsed time for repository checks on Linux.</summary>
 public Class CheckClock {
-    /// Reads uptime in milliseconds at 10 ms resolution with root as the working directory.
-    /// Propagates cancellation. Fails if the read exceeds 500 ms, fails to run, or yields invalid data.
+    /// <summary>Reads Linux uptime from /proc/uptime for elapsed-time measurements.</summary>
+    /// <param name="root">Working directory for the clock reader process.</param>
+    /// <param name="token">Cancels the clock reader.</param>
+    /// <returns>Uptime in milliseconds at 10 ms resolution, cancellation, or failure if the read times
+    /// out, fails, or yields invalid data.</returns>
+    /// <remarks>The reader has a 500 ms deadline.</remarks>
     public static Result<int,string> NowMilliseconds(string root, CancellationToken token) {
         // Linux exposes elapsed boot time through procfs, independent of wall-clock corrections.
         Array<string> arguments = ["/proc/uptime"];

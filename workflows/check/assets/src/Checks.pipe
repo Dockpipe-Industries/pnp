@@ -2,11 +2,14 @@ module Pnp.RepositoryChecks;
 
 import PipeLang.Processes;
 
-/// Dispatches repository checks from the standalone PipeLang launcher.
+/// <summary>Dispatches repository checks from the standalone PipeLang launcher.</summary>
 public Class Checks {
-    /// Expects workflow-schema, the repository root, and the DockPipe executable path in order.
-    /// Propagates cancellation and fails on invalid arguments, clock or validator errors,
-    /// or elapsed time outside the three-second budget.
+    /// <summary>Validates the repository workflow schema with DockPipe.</summary>
+    /// <param name="args">The check name workflow-schema, repository root, and DockPipe executable
+    /// path, in that order.</param>
+    /// <param name="token">Cancels clock reads and the validator process.</param>
+    /// <returns>Success if validation finishes within three seconds, cancellation, or failure for
+    /// invalid arguments, clock errors, validator errors, or a missed deadline.</returns>
     public static Result<void,string> Run(Array<string> args, CancellationToken token) {
         if (args.Count != 3)
             return Result<void,string>.Failure("expected check name, repository root, and DockPipe binary");
