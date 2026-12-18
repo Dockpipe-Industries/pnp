@@ -2,11 +2,23 @@ module Pnp.RepositoryChecks;
 
 import PipeLang.Json;
 
+/// Pairs an input with the expected reply and state transition.
 public json(snake_case) Record FixtureVector {
+    /// Identifies the case uniquely within this fixture.
     public string Name;
+
+    /// State before the peer sends the input.
     public string CurrentState json("state");
+
+    /// Identifies the peer participating in this case.
     public string Peer;
+
+    /// Frame supplied to the implementation under test.
     public FixtureFrame Input;
+
+    /// Reply expected from the implementation under test.
     public FixtureFrame Output;
+
+    /// Expected state after processing the input.
     public string NextState json("next");
 }

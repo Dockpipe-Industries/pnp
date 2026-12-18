@@ -15,6 +15,9 @@ namespace model = pipelang::model;
 
 extern "C" const native::HostedModel pnp_fixture;
 
+/// Reads one NET-201 fixture path and runs the hosted verifier on at most 64 KiB.
+/// Returns zero on success or one on error. Requests cancellation if polling reaches
+/// the two-second budget measured from before the file read.
 int main(int argc, char** argv)
 {
     if (argc != 2) {

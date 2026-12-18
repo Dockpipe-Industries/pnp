@@ -2,15 +2,19 @@ module Pnp.RepositoryChecks;
 
 import PipeLang.Json;
 
+/// Checks NET-201 fixture structure without executing protocol transitions.
 public Class Fixture {
     private JsonReader reader;
     private JsonValueOutput output;
 
+    /// Binds the host JSON reader and value output used by the generated fixture codec.
     public Fixture(JsonReader reader, JsonValueOutput output) {
         this.reader = reader;
         this.output = output;
     }
 
+    /// Decodes up to 64 KiB of JSON and checks vector metadata, frame headers, and expected payloads.
+    /// Returns the first decoding or validation failure and propagates cancellation during checks.
     public Result<void,string> Verify(ByteBuffer input, CancellationToken token) {
         var limits = new JsonReadLimits { inputBytes = 65536 };
         var codec = new ControlFixtureJsonCodec(reader, output);
@@ -40,6 +44,8 @@ public Class Fixture {
         return Result<void,string>.Success();
     }
 
+    /// Requires an object within the supplied JSON limits and propagates cancellation.
+    /// Always closes an opened document and throws if cleanup fails.
     private Result<void,string> VerifyOutputPayload(string payload, JsonReadLimits limits, CancellationToken token) {
         int document = try reader.BeginDocument(limits);
         try {
@@ -54,11 +60,13 @@ public Class Fixture {
         }
     }
 
+    /// Accepts a one-byte kind and an optional eight-byte header override.
     private static pure bool IsFrame(FixtureFrame frame) {
         return frame.Kind >= 0 && frame.Kind <= 255 &&
             (!frame.HeaderHex.HasValue || Fixture.IsFrameHeader(frame.HeaderHex.Value));
     }
 
+    /// Requires exactly 16 ASCII hexadecimal digits in either case.
     private static pure bool IsFrameHeader(string header) {
         var bytes = ByteBuffer.FromUtf8(header);
         if (bytes.Length != 16)

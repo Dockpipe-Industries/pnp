@@ -2,10 +2,20 @@ module Pnp.RepositoryChecks;
 
 import PipeLang.Json;
 
+/// Describes a NET-201 control fixture and its state transition cases.
 public json(snake_case) Record ControlFixture {
+    /// Only version 1 is accepted.
     public int FixtureVersion;
+
+    /// Identifies the protocol profile exercised by the vectors.
     public string Profile;
+
+    /// Describes how a peer turns each frame into wire bytes.
     public string FrameEncoding;
+
+    /// Supplies the initial broker context shared by the vectors.
     public FixtureSetup Setup;
+
+    /// Contains 1 to 1023 cases with distinct names.
     public List<FixtureVector> Vectors;
 }

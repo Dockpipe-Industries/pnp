@@ -1,7 +1,13 @@
 module Pnp.RepositoryChecks;
 
+/// Describes an input or expected output frame before wire encoding.
 public Record FixtureFrame {
+    /// Unsigned frame kind in the range 0 through 255.
     public int Kind;
+
+    /// UTF-8 payload text. Only expected outputs must parse as JSON objects.
     public string Payload;
+
+    /// Optional replacement for the entire eight-byte header, encoded as 16 hex digits.
     public string? HeaderHex;
 }

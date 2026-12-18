@@ -3,7 +3,10 @@ module Pnp.RepositoryChecks;
 import PipeLang.Processes;
 import PipeLang.Testing;
 
+/// Converts process outcomes and test assertions into repository check results.
 public Class CheckAssertions {
+    /// Reports cancellation separately and identifies failures by operation name.
+    /// Success requires a clean exit with code zero and no truncated output.
     public static Result<void,string> ProcessSucceeded(ProcessResult process, string operation) {
         if (process.outcome == ProcessOutcome.Cancelled)
             return Result<void,string>.Cancelled(operation + " was cancelled");
@@ -16,6 +19,7 @@ public Class CheckAssertions {
         return CheckAssertions.Require(!process.stdoutTruncated && !process.stderrTruncated, operation + " output exceeded its limit");
     }
 
+    /// Succeeds when actual is true and returns the assertion message on failure.
     public static pure Result<void,string> Require(bool actual, string message) {
         var assertion = Assert.True(actual, message);
         if (assertion.IsFailure)

@@ -24,11 +24,13 @@ and show the final landing branch. If the skill is unavailable locally, read the
 - When a method or function declaration wraps, keep the first parameter on the
   declaration line. Put each remaining parameter on its own line, indented one
   level from the declaration. Follow language syntax and any required formatter.
-- Use language-native documentation comments for public methods and functions,
-  such as `///` XML comments in C#. Document private helpers the same way when
-  callers need to know about a deadline, a side effect, or a failure condition.
-  Describe the contract and meaningful parameters, results, cancellation, and
-  failure behavior where they affect callers.
+- Place language-native documentation comments directly above public types,
+  constructors, methods, functions, and executable entry points. Use `///` in
+  PipeLang and C++. Apply this rule to tests, adapters, and build tools too.
+- Explain the caller's contract, including meaningful inputs, results, resource
+  limits, cancellation, and failure behavior. Document fields whose units,
+  encoding, or constraints are unclear from their names. Document private
+  helpers when callers rely on a deadline, side effect, or failure condition.
 
 ## Structured data and JSON
 
